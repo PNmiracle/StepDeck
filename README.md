@@ -1,206 +1,160 @@
-# interactive-step-slides
+# StepDeck · click-by-click talk slides
 
 **English** · [中文](README.zh-CN.md)
 
-A Claude skill that turns slides, a PPT, lecture notes or a paper section into a **click-to-advance HTML deck** for technical and proof-heavy talks:
+StepDeck is a Claude skill (internal name `interactive-step-slides`). It turns a PPT, lecture notes or a paper section into an HTML deck that **advances one step per click**. It is built for technical and proof-heavy talks.
 
-- every click reveals **one step** on the slide;
-- **colour-coded arrows** show which term of which earlier formula each new term comes from, and what was done to it;
-- a **presenter view** shows a word-for-word script, one block per click, with every formula spelled out as a spoken “Read:” line.
+- Each click reveals one step.
+- Colour-coded arrows show where every term of a new formula comes from.
+- A presenter view shows a word-for-word script that follows your clicks, with every formula spelled out for reading aloud.
 
-The whole deck is a single self-contained HTML file (MathJax from a CDN). It needs no build step and no server.
+The result is a single HTML file. Open it in a browser and present; nothing else to install.
 
-**Live examples**
-
-- Long proof talk (37 slides, arrows, script, Q&A backup): <https://pnmiracle.github.io/ece723-distributed-estimation/converse-slides.html>, with the script on its own page at [converse-script.html](https://pnmiracle.github.io/ece723-distributed-estimation/converse-script.html)
-- Paper presentation (figures with highlight boxes, formula table): <https://pnmiracle.github.io/cas746-frank-wolfe/>
-
-Open a deck, press **P** for the presenter view, and press **→** to step through it.
+**Live examples** (press **P** for the presenter view, **→** to advance)
+- Long proof talk: <https://pnmiracle.github.io/ece723-distributed-estimation/converse-slides.html>
+- Paper presentation: <https://pnmiracle.github.io/cas746-frank-wolfe/>
 
 ---
 
-## Install
+## 1. Features
 
-| Where | How |
+### On the slide (what the audience sees)
+| Feature | What it does |
 |---|---|
-| Claude Code | Copy this folder to `~/.claude/skills/interactive-step-slides/` (or `.claude/skills/` inside a project). |
-| claude.ai | Zip the folder (with `SKILL.md` inside) and upload it as a custom skill in your settings. |
+| Step reveal | Each click shows one new element; the newest derivation line is highlighted |
+| Colour-coded arrows | Each term of a new formula is boxed and linked, in the same colour, to its source term in an earlier formula. A pill under the formula says what was done (“÷ d”, “insert (202)”), and cancelling terms are struck through |
+| Equation cards (right rail) | Earlier results used on this slide; the ones used at this click glow |
+| Current-goal box | What this slide proves; turns “✓ reached” when done |
+| Line annotations | The current line expands: where it comes from, symbols, plain words, step by step, why it matters |
+| Animated figures | Curves draw themselves, bars grow, dots move and merge, all driven by clicks |
+| Proof-path strip | A row of pills such as (197) → (198) → … → (220), marking done and current steps |
+| Footer bridge | “← from … · next → …” so the audience keeps track |
+| Highlighter marks | Key phrases get a yellow highlight as they appear |
 
-Then ask, for example: *“Turn Section III of this paper into an interactive step deck with a presenter script.”*
-
-`SKILL.md` is the full specification: features, markup, engine pieces, figure recipes, pitfalls and a minimal template. This README distils the two ideas that make the decks work: **the arrows** and **the speakable content**.
-
----
-
-## 1. The core idea in one picture
-
-```
-click k ──► element with data-s="k" appears          (slide)
-        ├─► the newest derivation line gets .cur      (slide)
-        ├─► arrows: each tagged term ← its source      (slide overlay)
-        ├─► rail cards it uses glow                    (slide, right rail)
-        └─► script block “Click k” is highlighted      (presenter panel)
-```
-
-One counter (`slide`, `step`) drives everything. If you keep **one idea per click** and **one script block per click**, the slide and the speech can never drift apart.
-
----
-
-## 2. The arrow logic
-
-**Goal.** For every new formula, the audience sees at a glance *which term came from where* and *what happened to it*. Without arrows, a derivation is a wall of symbols.
-
-### 2.1 What is drawn
-
-When a derivation line becomes current:
-
-1. each **tagged term** in it gets a coloured box;
-2. a **highlighter connector** (a wide translucent stroke, a thin core and an arrowhead, drawn with `mix-blend-mode: multiply` so it never hides text) runs from the matching term of its **source**: an earlier line on the slide, or a card in the right rail for a result from an earlier slide;
-3. under the formula, a row of **pills** in the same colours says what was done, for example `● ÷ d  from (197) above`;
-4. terms that cancel are **struck through** in the previous line;
-5. the column scrolls so the new formula sits near the top, with its sources still visible above it.
-
-**F** toggles the arrows.
-
-### 2.2 Markup (four attributes and one TeX macro)
-
-| You write | Where | Meaning |
-|---|---|---|
-| `\class{tX}{…}` | inside the TeX of a line or rail card | tags a term with letter **X** (A–Z). Tags can nest: `\class{tD}{4vq\,\class{tH}{H(T\mid R)}}` |
-| `data-srcs="X:REF;;Y:REF/Z"` | `.ln` | where each tag comes from (see 2.3) |
-| `data-moves="X:text;;Y:text"` | `.ln` | the pill text: **what was done** to that term |
-| `data-cancel="tX"` | `.ln` | strike through those tags in the previous line |
-| `data-from="key::role;; …"` | `.ln` | which rail cards are inputs. **Only listed cards can be arrow sources.** |
-
-### 2.3 How a source is resolved
-
-For each tag `X` on the current line:
-
-| `REF` | Source |
+### For the speaker
+| Feature | What it does |
 |---|---|
-| `197` | the line or rail card with equation number 197 |
-| `96-102` | a rail-card key (a result from an earlier slide) |
-| `^1`, `^2`, … | the 1st, 2nd, … visible line above |
-| `-` | a **new term**: box only, no arrow (definitions, assumptions) |
-| `REF/Z` | the source term has a **different** letter Z |
-| *(no entry)* | fallback: the nearest earlier line with the same letter, then a listed rail card with it |
+| Script (key P) | The slide shrinks to the left; the full script for this slide is on the right, split into “On entering / Click 1 / Click 2…”, and the current block is highlighted and centred |
+| Formula readings | Every formula in the script gets a blue **Read:** line saying how to pronounce it |
+| Transitions | Each slide's script ends with the question the next slide answers |
+| Audience window | A second, slides-only window for the projector, kept in sync |
+| Jumps | G opens the section and slide menu; 1–9 jump to chapter n; click the progress bar |
+| Resizable panel | Drag the divider to change the slide/script ratio |
 
-The fallback is convenient but often wrong. **Give explicit sources.**
-
-### 2.4 Colours
-
-One fixed palette, one colour per letter. The same colour is used in the source, the target, the rail card and the pill:
-
-```
-A #c1121f  B #0b4f8a  C #1a7f4b  D #b26a00  E #7b3fa0  F #0f7c86  G #c2185b  H #6d4c41
-I #3949ab  J #827717  K #5e35b1  L #00838f  M #ef6c00  Q #455a64  S #ad1457  T #e65100
-```
-
-Keep a quantity's letter the same along the whole chain (h_T is always `H`, the surplus is always `S`). Avoid red/green-only distinctions.
-
-### 2.5 Authoring rules
-
-1. **Tag every term that moves.** Starting points get `X:-`.
-2. **Point at the term, not the line.** Use `REF/Z` when the letter changes.
-3. **Cross-slide sources go through rail cards.** List the key in `data-from`, and tag the same terms in the original formula.
-4. **Pills state the logic, not a name:** “insert the bound from (202)”, “÷ md”, “take reciprocals (flips ≤)”, “cross term = 0 by (157)”.
-5. **2–5 arrows per line.** If a line needs more, split it.
-6. In TeX inside HTML, write `\lt` and `\gt`, never a raw `<` or `>`.
-
-### 2.6 Engine (copy from the reference deck's source)
-
-`tagsIn()` finds `mjx-container g.tX` groups → `kv()` parses `X:…;;Y:…` → `drawFlows()` draws boxes, connectors, cancels and pills → `scheduleFlows()` runs ~900 ms after a click, once MathJax and transitions settle. Redraw on scroll, resize and `mjx-ready`. `derivTarget()` computes the scroll position; `keepHdr()` keeps the formula header in view. Every delayed pass checks a **click token**, so a stale timer cannot draw an old click's arrows.
-
-### 2.7 Verify headlessly
-
-Step through every click. For every tag on the current line, resolve `data-srcs` as the engine does, and assert that the source element exists **and contains the source tag** (`NO-SRC` / `NO-TAG` are bugs). List lines with no arrows: only definitions and assumptions should remain.
+### Keys
+| Key | Action |
+|---|---|
+| → / Space / click | next step |
+| ← / right-click | previous step |
+| P | presenter view |
+| G | section / slide menu |
+| F | arrows on/off |
+| A | expand all annotations |
+| N | short cue |
+| Home / End | first / last slide |
 
 ---
 
-## 3. The speakable content
+## 2. Step-by-step usage
 
-**Goal.** The speaker never improvises the words for a formula. Everything that is meant to be **said** is written down and synced to the clicks; everything meant to be **seen** stays on the slide.
+### Step 1: Install the skill
+- **Claude Code:** copy the folder to `~/.claude/skills/interactive-step-slides/`, or to `.claude/skills/` in a project.
+- **claude.ai:** zip the folder (with `SKILL.md` inside) and upload it as a custom skill in your settings.
 
-### 3.1 Five kinds of spoken text
+### Step 2: Gather the material
+Give Claude as much as you can:
+- the source: PPT, PDF, notes, paper;
+- which part to present, e.g. “Section III, equations (150)–(230)”;
+- the talk length, e.g. 40 minutes;
+- **what was covered before** (ideally a transcript of the previous talk), so Claude knows what to cite and what to derive.
 
-| Kind | Where it lives | Shown | Purpose |
-|---|---|---|---|
-| **Click script** | `SCRIPT[i].s[k]` | presenter panel, block “Click k” | the exact words for click k |
-| **Formula reading** | `»…«` inside the script | blue **Read:** line | how to say the formula aloud |
-| **Transition** | `SCRIPT[i].n` | dashed box at the end | the question the next slide answers |
-| **Footer bridge** | `SCRIPT[i].b = ["← from …", "next → …"]` | slide footer (audience sees it) | where this came from, where it goes |
-| **Stress marks** | `SHILITE[i] = ["phrase", …]` | highlighted in the script | the 2–5 phrases to emphasise |
+### Step 3: Ask
+Example:
+> Use interactive-step-slides to turn Section III of this paper into a click-by-click deck with arrows and a word-for-word script. 40 minutes. Start with the simplest Bernoulli example for intuition, then the derivation.
 
-Plus `aside.notes` (key **N**): a short cue sheet, not the script.
+Also say:
+- which **running example** to use (the simpler the better, e.g. one coin);
+- the script's language and tone;
+- whether you want Q&A backup slides.
 
-### 3.2 The one hard rule
+### Step 4: Review the first draft
+1. Open the HTML file in Chrome and click through it with **→**.
+2. Press **P** and check that each script block matches what appears on the slide.
+3. Check that arrows point to the right sources and formulas render.
 
-```js
-SCRIPT[i].s.length === slides[i].max + 1   // “On entering” + one block per click
-```
+### Step 5: Revise slide by slide
+Send a screenshot or a description, for example:
+- “On slide 7, show the example's numbers on the slide.”
+- “Make this script block shorter, with an analogy.”
+- “I can't follow this step; split it into two.”
 
-If this breaks, every later block drifts one click off. Check it for every slide after any edit. `data-only` values count toward `max`.
+After each change Claude re-checks that every slide's script length matches its clicks.
 
-### 3.3 How to write a click block
+### Step 6: Publish
+- Host it, e.g. on GitHub Pages, for a shareable link.
+- **Also keep the HTML file locally** for the actual talk.
 
-Each block follows the same pattern:
-
-1. **Where to look:** “On the right is our scenario.”
-2. **The formula, read aloud:** `»the error is at least d over m times one plus s«`
-3. **One sentence of intuition:** “A bit can't carry more than the data behind it.”
-
-```js
-{ s: [
-    "Start from what we already know.",                              // on entering
-    "Eight processors times 256 flips is **2048** flips.",           // click 1
-    "So »error is at least d over m times one plus s plus«. …"       // click 2
-  ],
-  n: "Why only 1280? First, how good is one processor on its own?",
-  b: ["← from Referee vs recipe", "next → One processor's precision"] }
-```
-
-### 3.4 Readings: say every symbol
-
-`tr J_{T,R}(θ) ≤ 4vq H_θ(T|R) + 2b²K_B` is read as *“the trace of J sub T comma R at theta is at most four v q times H sub theta of T given R, plus two b squared K sub B.”* Readings for derivation lines can also live in a `READ["slide.line"]` table, which is shown under each formula.
-
-### 3.5 Writing style that worked in a real talk
-
-- Spoken English, short sentences, one idea per click.
-- **Start from the simplest special case** (e.g. a biased coin) with concrete numbers, and keep it on screen.
-- Use **everyday analogies** for the key moves: a speed limit vs a car (converse vs achievability), coarse vs fine positioning (address vs votes), a free gift (handing shared data to the decoder), a budget, a tug of war, four walls (a max of lower bounds).
-- Do not read long formulas in full on derivation slides. Say what the step does, then give one number from the running example.
-- End each slide with the question the next one answers.
-- Keep a **Q&A backup** chapter (`data-plan="0"`): one question per click, each answer with the example's numbers.
-
-### 3.6 Presenting
-
-- **P**: presenter view. The slide shrinks to the left and the script is on the right; drag the divider to resize it.
-- **Audience window**: a slides-only second window, synced through `postMessage` + `BroadcastChannel`. Present from the downloaded file, because artifact viewers block `window.open`.
-- **G**: section and slide menu. **1–9**: jump to chapter n. **A**: expand all annotations.
+### Step 7: Present
+1. Open the **local** HTML file in Chrome.
+2. Press **P**, click **Audience window**, drag that window to the projector and make it full screen.
+3. Press → in the presenter window; the audience window follows.
+4. For questions, press **G** and jump to the Q&A backup slides.
 
 ---
 
-## 4. Workflow (short)
+## 3. Things to watch
 
-1. Read the source fully; list the theorem chain and every numbered equation.
-2. Mark what the audience already knows (cite only) versus what is new (derive).
-3. Plan one slide per logical move; `data-plan` seconds add up to the talk length.
-4. Build slides as steps (`data-s`), tag terms, write `data-srcs` / `data-moves`.
-5. Add at least one click-driven figure per slide.
-6. Write `SCRIPT` (exactly `max+1` blocks), readings, transitions and bridges.
-7. Verify headlessly: page errors, script lengths, arrow sources, audience sync, jumps.
-8. Deliver the HTML file and a hosted link. MathJax needs internet.
+### While building
+- **Script blocks must equal clicks + 1** (“On entering” plus one per click). If not, every later block is one click off. Check after every edit.
+- **One idea per click.** Crowded steps confuse both the slide and the script.
+- **Give arrow sources explicitly.** Without them the engine guesses by letter and is often wrong. Use 2–5 arrows per line; split longer lines.
+- **After inserting or deleting slides**, shift data keyed by slide index (readings `READ`, steps `STEPS`), or readings land on the wrong slide.
+- In TeX inside HTML, write `\lt` and `\gt`, never a raw `<` or `>`.
 
-## 5. Pitfalls
+### On the day
+- **MathJax needs internet.** Click through the whole deck on the presenting machine beforehand.
+- **Open the audience window from the local file.** Online previewers (e.g. artifact pages) usually block the second window.
+- Check that the audience window is full screen on the projector.
 
-- **Per-line tables keyed by slide index** (`READ["12.3"]`, `STEPS`) must be shifted when you insert slides; otherwise readings appear on the wrong slide.
-- Use `.railfig>svg`, not `.railfig svg`: MathJax output is itself an `<svg>`.
-- Use raw strings for TeX in Python (`\tfrac` becomes TAB + `frac`).
-- Collapse hidden annotations with `max-height`, not `display:none`, so MathJax can typeset them.
+### Writing the script
+- Start from the **simplest special case**, with concrete numbers, and keep it on screen.
+- Use **everyday analogies** for key steps: a speed limit vs a car, coarse vs fine positioning, a free gift, a budget, a tug of war, four walls.
+- Don't read long formulas in full on derivation slides. Say what the step does, then give one number from the example.
+- Refer to other parts by section (“Section IV”), not by a classmate's or teacher's name.
+
+---
+
+## 4. How it works (for those editing the engine)
+
+### Marking arrows
+| You write | Meaning |
+|---|---|
+| `\class{tX}{…}` | tags a term with letter X in the TeX |
+| `data-srcs="X:197;;Y:^1;;Z:-"` | X comes from (197), Y from the line above, Z is new (box only) |
+| `data-moves="X:÷ d"` | the pill text |
+| `data-cancel="tX"` | strike X through in the previous line |
+| `data-from="96-102::role"` | lets rail card 96-102 be an arrow source |
+
+16 fixed colours, one per letter. A quantity keeps its letter along the whole derivation.
+
+### Writing the script
+```js
+SCRIPT[i] = {
+  s: ["On entering…", "Click 1 … »formula reading«", …],  // length = clicks + 1
+  n: "Transition: the question the next slide answers",
+  b: ["← from previous step", "next → next step"]        // footer
+}
+```
+Text inside `»…«` is shown as a **Read:** line. List phrases to stress in `SHILITE[i]`.
+
+The full specification is in `SKILL.md`.
+
+---
 
 ## Files
 
 | File | Content |
 |---|---|
 | `SKILL.md` | the full skill: features, markup, engine pieces, figure recipes, pitfalls, template |
-| `README.md` / `README.zh-CN.md` | this guide |
+| `README.md` | English guide (this file) |
+| `README.zh-CN.md` | Chinese guide |

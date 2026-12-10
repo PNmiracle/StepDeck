@@ -2,7 +2,13 @@
 
 [English](README.md) · **中文**
 
-StepDeck 是一个 Claude skill（内部名 `interactive-step-slides`）。它可以把 PPT、讲义、论文章节变成**点一下走一步**的 HTML 演示，特别适合推导多、公式多的技术报告和证明类演讲。
+StepDeck 是一个 AI skill（内部名 `interactive-step-slides`），**Claude 和 GPT 都能用**。它可以把 PPT、讲义、论文章节变成**点一下走一步**的 HTML 演示，特别适合推导多、公式多的技术报告和证明类演讲。
+
+| 能用在哪 | 方式 |
+|---|---|
+| Claude Code / claude.ai | 作为 skill 安装（`SKILL.md`） |
+| OpenAI Codex（CLI / IDE / ChatGPT 桌面版） | 作为 skill 安装（同一个 `SKILL.md`，遵循开放的 agent skills 标准） |
+| ChatGPT 网页版 | 建一个自定义 GPT（`gpt/custom-gpt-instructions.md` + 知识库文件） |
 
 - 每点一次，页面上只出现一步；
 - 彩色箭头标出新公式里每一项是从哪来的；
@@ -55,27 +61,49 @@ StepDeck 是一个 Claude skill（内部名 `interactive-step-slides`）。它�
 
 ---
 
-## 二、一步步怎么用
+## 二、完整工作流
 
-### 第 1 步：安装 skill
+```
+安装 skill → 准备材料 → 提需求生成初稿 → 检查 → 逐页修改 → 发布到 GitHub Pages → 正式演讲
+```
+
+### 第 1 步：安装（Claude 或 GPT 任选）
+
+**A. Claude**
 - **Claude Code**：把整个文件夹复制到 `~/.claude/skills/interactive-step-slides/`，或者项目里的 `.claude/skills/`。
 - **claude.ai**：把文件夹（里面有 `SKILL.md`）打成 zip，在设置里作为自定义 skill 上传。
 
+**B. OpenAI Codex（CLI、IDE 插件、ChatGPT 桌面版）**
+`SKILL.md` 用的是开放的 agent skills 格式，Codex 可以直接读。
+- 个人使用：复制到 `~/.codex/skills/interactive-step-slides/`
+- 放进某个项目：复制到项目里的 `.agents/skills/interactive-step-slides/`
+- 重启 Codex，用 `$interactive-step-slides` 调用，或者直接描述任务让它自动匹配。
+- 不同版本的路径可能有调整，以 OpenAI 官方文档为准。
+
+**C. ChatGPT 网页版（自定义 GPT）**
+1. ChatGPT → Explore GPTs → Create，新建一个 GPT，名字填 StepDeck。
+2. 把 `gpt/custom-gpt-instructions.md` 里分隔线以下的内容粘贴到 **Instructions**。
+3. 在 **Knowledge** 里上传 `SKILL.md` 和 `template/index.html`。
+4. 在 Capabilities 里打开 **Code Interpreter**，这样它能直接生成可下载的 HTML 文件。
+5. 保存后就能用。
+
 ### 第 2 步：准备材料
-把要讲的内容交给 Claude，越完整越好：
+把要讲的内容交给 AI，越完整越好：
 - 原始材料：PPT、PDF、讲义、论文
 - 讲哪一部分，比如"Section III，公式 (150)–(230)"
 - 演讲时长，比如 40 分钟
-- **上一次课或上一位讲者的内容**（有逐字稿最好）。这样 Claude 能区分哪些结论只需要引用、哪些要重新推导。
+- **上一次课或上一位讲者的内容**（有逐字稿最好）。这样 AI 能区分哪些结论只需要引用、哪些要重新推导。
 
-### 第 3 步：提需求
+### 第 3 步：提需求，生成初稿
 示例：
-> 用 interactive-step-slides，把这篇论文的 Section III 做成逐步点击的演示，带彩色箭头和逐字稿。时长 40 分钟，先用最简单的伯努利例子讲直觉，再进推导。
+> 用 StepDeck（interactive-step-slides），把这篇论文的 Section III 做成逐步点击的演示，带彩色箭头和逐字稿。时长 40 分钟，先用最简单的伯努利例子讲直觉，再进推导。
 
 建议在需求里写清楚：
 - 用什么**运行例子**（越简单越好，比如一枚硬币）
 - 讲稿用什么语言、风格偏口语还是偏正式
 - 是否需要 Q&A 备用页
+
+想自己动手的话，也可以从 `template/index.html` 开始，替换里面的两页示例和数据。
 
 ### 第 4 步：检查初稿
 1. 用 Chrome 打开 HTML 文件，按 **→** 从头到尾点一遍。
@@ -88,14 +116,33 @@ StepDeck 是一个 Claude skill（内部名 `interactive-step-slides`）。它�
 - "这段讲稿再简洁一点，多用比喻"
 - "这一步推导看不懂，拆成两步"
 
-Claude 改完后，会自动检查每页讲稿段数和点击数是否一致。
+每次修改后，让 AI 检查一遍每页讲稿段数和点击数是否一致。
 
-### 第 6 步：发布
-- 放到 GitHub Pages 之类的地方，得到一个在线链接，方便分享和预览。
-- **同时保留一份 HTML 文件在本地**，正式演讲时用。
+### 第 6 步：发布到 GitHub Pages
+这样就能得到一个在线链接，手机、电脑都能打开，方便分享和预览。
+
+1. **建仓库**：在 GitHub 新建一个仓库，比如 `my-talk`，选 Public。
+2. **上传文件**：把演示文件上传进去。
+   - 命名为 `index.html`，链接最短：`https://<用户名>.github.io/my-talk/`
+   - 也可以保留原名，比如 `converse-slides.html`，链接就是 `https://<用户名>.github.io/my-talk/converse-slides.html`
+   - 网页上传：仓库页面 → Add file → Upload files → Commit changes
+   - 命令行上传：
+     ```bash
+     git clone https://github.com/<用户名>/my-talk
+     cd my-talk
+     cp ~/Downloads/deck.html index.html
+     git add index.html
+     git commit -m "Add talk deck"
+     git push
+     ```
+3. **打开 Pages**：仓库 → Settings → Pages → Build and deployment → Source 选 **Deploy from a branch** → Branch 选 **main**、文件夹选 **/(root)** → Save。
+4. **等一两分钟**，刷新 Settings → Pages，页面顶部会显示网址。
+5. **以后更新**：改完文件再 push 一次，一两分钟后自动更新。浏览器里按 Cmd+Shift+R（Windows 用 Ctrl+Shift+R）强制刷新。
+
+还可以把逐字稿导出成单独的页面（比如 `script.html`），放进同一个仓库，打印出来排练。
 
 ### 第 7 步：正式演讲
-1. 用 Chrome 打开**本地的** HTML 文件。
+1. 用 Chrome 打开**本地的** HTML 文件（GitHub Pages 上的版本用来分享和预览）。
 2. 按 **P** 进入演讲者视图，点 **Audience window** 打开观众窗口，把它拖到投影屏幕上并全屏。
 3. 在演讲者窗口里按 → 推进，观众窗口会跟着走。
 4. 被提问时，按 **G** 跳到对应的 Q&A 备用页。
@@ -121,6 +168,15 @@ Claude 改完后，会自动检查每页讲稿段数和点击数是否一致。
 - 关键步骤用**生活化比喻**：限速 vs 一辆车、粗定位 vs 细定位、白送的礼物、预算、拔河、四面墙。
 - 推导页不要把长公式整串念完。先说这一步在做什么，再给一个例子里的数字。
 - 讲稿里不要出现某个具体同学或老师的名字，用"Section IV""上一节"这类说法。
+
+### 发布到 GitHub Pages
+- 仓库要是 **Public**（免费账号的私有仓库不能开 Pages）。
+- 页面更新有一两分钟延迟。看不到改动时，先强制刷新。
+- 在线版本适合分享，正式演讲还是用本地文件，网络不好时更稳。
+
+### 用 GPT 时
+- 自定义 GPT 的 Instructions 有字数上限，所以完整规范放在 Knowledge 文件 `SKILL.md` 里，指令里只写要点。
+- 生成的文件很长，如果被截断，让它"继续输出剩余部分"，或者让它用 Code Interpreter 直接生成文件下载。
 
 ---
 
@@ -155,6 +211,8 @@ SCRIPT[i] = {
 
 | 文件 | 内容 |
 |---|---|
-| `SKILL.md` | 完整的 skill：功能、标记、引擎组件、图形做法、踩坑、模板 |
+| `SKILL.md` | 完整的 skill：功能、标记、引擎组件、图形做法、踩坑、模板（Claude 和 Codex 通用） |
+| `template/index.html` | 可直接运行的最小模板（两页示例） |
+| `gpt/custom-gpt-instructions.md` | 自定义 GPT 的指令（粘贴到 ChatGPT 的 Instructions） |
 | `README.zh-CN.md` | 中文说明（本文件） |
 | `README.md` | 英文说明 |

@@ -2,7 +2,13 @@
 
 **English** · [中文](README.zh-CN.md)
 
-StepDeck is a Claude skill (internal name `interactive-step-slides`). It turns a PPT, lecture notes or a paper section into an HTML deck that **advances one step per click**. It is built for technical and proof-heavy talks.
+StepDeck is an AI skill (internal name `interactive-step-slides`) that **works with both Claude and GPT**. It turns a PPT, lecture notes or a paper section into an HTML deck that **advances one step per click**. It is built for technical and proof-heavy talks.
+
+| Where | How |
+|---|---|
+| Claude Code / claude.ai | install as a skill (`SKILL.md`) |
+| OpenAI Codex (CLI / IDE / ChatGPT desktop app) | install as a skill (the same `SKILL.md`; it follows the open agent skills standard) |
+| ChatGPT on the web | create a Custom GPT (`gpt/custom-gpt-instructions.md` + Knowledge files) |
 
 - Each click reveals one step.
 - Colour-coded arrows show where every term of a new formula comes from.
@@ -55,27 +61,49 @@ The result is a single HTML file. Open it in a browser and present; nothing else
 
 ---
 
-## 2. Step-by-step usage
+## 2. Complete workflow
 
-### Step 1: Install the skill
+```
+install → gather material → ask for a first draft → review → revise slide by slide → publish on GitHub Pages → present
+```
+
+### Step 1: Install (Claude or GPT)
+
+**A. Claude**
 - **Claude Code:** copy the folder to `~/.claude/skills/interactive-step-slides/`, or to `.claude/skills/` in a project.
 - **claude.ai:** zip the folder (with `SKILL.md` inside) and upload it as a custom skill in your settings.
 
+**B. OpenAI Codex (CLI, IDE extension, ChatGPT desktop app)**
+`SKILL.md` uses the open agent skills format, so Codex reads it as is.
+- For yourself: copy to `~/.codex/skills/interactive-step-slides/`
+- For one project: copy to `.agents/skills/interactive-step-slides/` in the repository
+- Restart Codex, then call it with `$interactive-step-slides`, or just describe the task.
+- Paths can change between versions; follow OpenAI's current docs.
+
+**C. ChatGPT on the web (Custom GPT)**
+1. ChatGPT → Explore GPTs → Create. Name it StepDeck.
+2. Paste everything below the line in `gpt/custom-gpt-instructions.md` into **Instructions**.
+3. Upload `SKILL.md` and `template/index.html` as **Knowledge**.
+4. Turn on **Code Interpreter** under Capabilities, so it can hand you a downloadable HTML file.
+5. Save.
+
 ### Step 2: Gather the material
-Give Claude as much as you can:
+Give the AI as much as you can:
 - the source: PPT, PDF, notes, paper;
 - which part to present, e.g. “Section III, equations (150)–(230)”;
 - the talk length, e.g. 40 minutes;
-- **what was covered before** (ideally a transcript of the previous talk), so Claude knows what to cite and what to derive.
+- **what was covered before** (ideally a transcript of the previous talk), so it knows what to cite and what to derive.
 
-### Step 3: Ask
+### Step 3: Ask for a first draft
 Example:
-> Use interactive-step-slides to turn Section III of this paper into a click-by-click deck with arrows and a word-for-word script. 40 minutes. Start with the simplest Bernoulli example for intuition, then the derivation.
+> Use StepDeck (interactive-step-slides) to turn Section III of this paper into a click-by-click deck with arrows and a word-for-word script. 40 minutes. Start with the simplest Bernoulli example for intuition, then the derivation.
 
 Also say:
 - which **running example** to use (the simpler the better, e.g. one coin);
 - the script's language and tone;
 - whether you want Q&A backup slides.
+
+To build by hand, start from `template/index.html` and replace its two example slides and data.
 
 ### Step 4: Review the first draft
 1. Open the HTML file in Chrome and click through it with **→**.
@@ -88,14 +116,33 @@ Send a screenshot or a description, for example:
 - “Make this script block shorter, with an analogy.”
 - “I can't follow this step; split it into two.”
 
-After each change Claude re-checks that every slide's script length matches its clicks.
+After each change, ask the AI to re-check that every slide's script length matches its clicks.
 
-### Step 6: Publish
-- Host it, e.g. on GitHub Pages, for a shareable link.
-- **Also keep the HTML file locally** for the actual talk.
+### Step 6: Publish on GitHub Pages
+This gives you a link that opens on any phone or laptop.
+
+1. **Create a repository**, e.g. `my-talk`, Public.
+2. **Add the deck.**
+   - Name it `index.html` for the shortest link: `https://<user>.github.io/my-talk/`
+   - Or keep its name, e.g. `converse-slides.html` → `https://<user>.github.io/my-talk/converse-slides.html`
+   - In the browser: repository page → Add file → Upload files → Commit changes
+   - From the command line:
+     ```bash
+     git clone https://github.com/<user>/my-talk
+     cd my-talk
+     cp ~/Downloads/deck.html index.html
+     git add index.html
+     git commit -m "Add talk deck"
+     git push
+     ```
+3. **Turn on Pages:** Settings → Pages → Build and deployment → Source: **Deploy from a branch** → Branch: **main**, folder **/(root)** → Save.
+4. **Wait a minute or two**, then refresh Settings → Pages; the URL appears at the top.
+5. **To update**, push again; the site refreshes in a minute or two. Force-reload with Cmd+Shift+R (Ctrl+Shift+R on Windows).
+
+You can also export the script as its own page (e.g. `script.html`) in the same repository, for printing and rehearsal.
 
 ### Step 7: Present
-1. Open the **local** HTML file in Chrome.
+1. Open the **local** HTML file in Chrome (use the GitHub Pages copy for sharing and preview).
 2. Press **P**, click **Audience window**, drag that window to the projector and make it full screen.
 3. Press → in the presenter window; the audience window follows.
 4. For questions, press **G** and jump to the Q&A backup slides.
@@ -121,6 +168,15 @@ After each change Claude re-checks that every slide's script length matches its 
 - Use **everyday analogies** for key steps: a speed limit vs a car, coarse vs fine positioning, a free gift, a budget, a tug of war, four walls.
 - Don't read long formulas in full on derivation slides. Say what the step does, then give one number from the example.
 - Refer to other parts by section (“Section IV”), not by a classmate's or teacher's name.
+
+### GitHub Pages
+- The repository must be **Public** (Pages on private repositories needs a paid plan).
+- Updates take a minute or two. If you don't see a change, force-reload.
+- Share the online copy, but present from the local file; it is safer on bad Wi-Fi.
+
+### Using GPT
+- A Custom GPT's Instructions box has a length limit, so the full specification lives in the Knowledge file `SKILL.md` and the instructions keep only the essentials.
+- Decks are long. If the output is cut off, ask it to “continue with the rest”, or to write the file with Code Interpreter and give you a download.
 
 ---
 
@@ -155,6 +211,8 @@ The full specification is in `SKILL.md`.
 
 | File | Content |
 |---|---|
-| `SKILL.md` | the full skill: features, markup, engine pieces, figure recipes, pitfalls, template |
+| `SKILL.md` | the full skill: features, markup, engine pieces, figure recipes, pitfalls, template (shared by Claude and Codex) |
+| `template/index.html` | a minimal runnable template (two example slides) |
+| `gpt/custom-gpt-instructions.md` | instructions for a Custom GPT (paste into ChatGPT's Instructions) |
 | `README.md` | English guide (this file) |
 | `README.zh-CN.md` | Chinese guide |

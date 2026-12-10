@@ -2,6 +2,33 @@
 
 [English](README.md) · **中文**
 
+## 🚀 一句话上手
+
+仓库地址：**https://github.com/PNmiracle/StepDeck**
+
+把下面这段 Prompt 复制给任意 AI Agent（Claude Code、Claude、Codex、ChatGPT 等），它会读取这个 skill、帮你安装好，然后一步步教你使用：
+
+```text
+请阅读这个仓库：https://github.com/PNmiracle/StepDeck
+（如果你打不开链接，我会把 SKILL.md 和 README.zh-CN.md 发给你。）
+
+1. 先完整阅读 SKILL.md 和 README.zh-CN.md，理解 StepDeck（interactive-step-slides）这个 skill 能做什么。
+2. 帮我在你当前的环境里安装这个 skill：
+   - Claude Code：复制到 ~/.claude/skills/interactive-step-slides/
+   - Codex：复制到 ~/.codex/skills/interactive-step-slides/（或项目里的 .agents/skills/）
+   - 如果你不能直接安装（比如网页版聊天），就把 SKILL.md 作为本次对话的规范来遵循；
+     如果是 ChatGPT，再告诉我怎么用 gpt/custom-gpt-instructions.md 建一个自定义 GPT。
+   安装完成后告诉我装在哪里、怎么确认已生效。
+3. 然后一步步教我使用，每一步做完等我确认再继续：
+   ① 问我要演讲材料（PPT / PDF / 讲义 / 论文）、讲哪部分、时长、观众已经知道什么；
+   ② 帮我选一个最简单的运行例子；
+   ③ 生成第一版逐步点击的 HTML 演示（带彩色箭头和逐字稿）；
+   ④ 教我怎么检查（→ 推进、P 看讲稿、F 开关箭头）和怎么提修改意见；
+   ⑤ 教我发布到 GitHub Pages，以及正式演讲时怎么开观众窗口。
+请用中文和我交流。
+```
+
+
 StepDeck 是一个 AI skill（内部名 `interactive-step-slides`），**Claude 和 GPT 都能用**。它可以把 PPT、讲义、论文章节变成**点一下走一步**的 HTML 演示，特别适合推导多、公式多的技术报告和证明类演讲。
 
 | 能用在哪 | 方式 |

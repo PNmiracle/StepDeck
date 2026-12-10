@@ -2,6 +2,36 @@
 
 **English** · [中文](README.zh-CN.md)
 
+## 🚀 Start in one prompt
+
+Repository: **https://github.com/PNmiracle/StepDeck**
+
+Copy this prompt into any AI agent (Claude Code, Claude, Codex, ChatGPT…). It will read the skill, install it, and teach you step by step:
+
+```text
+Please read this repository: https://github.com/PNmiracle/StepDeck
+(If you can't open links, I'll paste SKILL.md and README.md.)
+
+1. Read SKILL.md and README.md fully and understand what the StepDeck
+   (interactive-step-slides) skill does.
+2. Install the skill in your current environment:
+   - Claude Code: copy it to ~/.claude/skills/interactive-step-slides/
+   - Codex: copy it to ~/.codex/skills/interactive-step-slides/ (or .agents/skills/ in a project)
+   - If you can't install skills (e.g. a web chat), follow SKILL.md as the specification
+     for this conversation; on ChatGPT, also show me how to build a Custom GPT
+     with gpt/custom-gpt-instructions.md.
+   Then tell me where it is installed and how to check that it works.
+3. Teach me to use it step by step, waiting for my OK after each step:
+   ① ask for my material (PPT / PDF / notes / paper), which part, the talk length,
+     and what the audience already knows;
+   ② help me pick the simplest running example;
+   ③ build a first click-by-click HTML deck with colour-coded arrows and a script;
+   ④ show me how to review it (→ to advance, P for the script, F for arrows)
+     and how to ask for changes;
+   ⑤ show me how to publish it on GitHub Pages and present with the audience window.
+```
+
+
 StepDeck is an AI skill (internal name `interactive-step-slides`) that **works with both Claude and GPT**. It turns a PPT, lecture notes or a paper section into an HTML deck that **advances one step per click**. It is built for technical and proof-heavy talks.
 
 | Where | How |
